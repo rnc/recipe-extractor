@@ -69,6 +69,23 @@ h1 {
   margin-bottom: 1.5rem;
 }
 
+/* Recipe source */
+.recipe-source {
+  margin-bottom: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.recipe-source-link {
+  display: inline-block;
+  font-size: 0.95rem;
+  color: var(--primary-color);
+  text-decoration: none;
+}
+
+.recipe-source-link:hover {
+  text-decoration: underline;
+}
+
 /* Extract Form */
 .url-form {
   display: flex;
@@ -295,13 +312,42 @@ button:disabled {
   margin-top: 1rem;
 }
 
-.meta-field label {
+.meta-field label,
+.meta-field .field-label {
   display: block;
   font-size: 0.8rem;
   font-weight: 600;
-  text-transform: uppercase;
   color: var(--text-muted);
   margin-bottom: 0.25rem;
+}
+
+/* Servings scaling */
+.scale-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  flex-wrap: wrap;
+}
+
+.scale-row label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.scale-row input[type="number"] {
+  width: 110px;
+}
+
+.scale-suffix {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.scale-note {
+  font-size: 0.8rem;
+  color: var(--text-muted);
 }
 
 /* List Items (Ingredients & Steps) */

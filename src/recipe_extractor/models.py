@@ -49,6 +49,10 @@ class Ingredient(BaseModel):
     original_raw: str | None = Field(
         default=None, description="Original un-converted text of the ingredient line"
     )
+    base_raw: str | None = Field(
+        default=None,
+        description="Ingredient text at Recipe.base_servings; set by scaling",
+    )
     unit_override: Literal["original", "metric", "uk"] | None = Field(
         default=None, description="Per-line unit override"
     )
@@ -91,6 +95,11 @@ class Recipe(BaseModel):
     )
     unit_system: Literal["original", "metric", "uk"] = Field(
         default="original", description="Current unit system of the recipe"
+    )
+    base_servings: float | None = Field(
+        default=None,
+        gt=0,
+        description="Servings that Ingredient.base_raw is written for; set by scaling",
     )
 
 
@@ -148,6 +157,23 @@ class ConvertRequest(BaseModel):
 
 class ConvertResponse(BaseModel):
     """Response payload for /api/convert."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    recipe: Recipe
+
+
+class ScaleRequest(BaseModel):
+    """Request payload for /api/scale."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    recipe: Recipe
+    target_servings: float = Field(gt=0, description="Desired number of servings")
+
+
+class ScaleResponse(BaseModel):
+    """Response payload for /api/scale."""
 
     model_config = ConfigDict(extra="forbid")
 

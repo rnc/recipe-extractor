@@ -85,3 +85,47 @@ def test_convert_endpoint() -> None:
     assert "240g plain flour" in (recipe["ingredients"][0]["converted"] or "")
     assert "180°C" in recipe["steps"][0]["text"]
     assert "23cm" in recipe["steps"][0]["text"]
+
+
+def test_scale_endpoint() -> None:
+    recipe_data = {
+        "title": "Cake",
+        "servings": "4 servings",
+        "ingredients": [
+            {"raw": "200g flour", "original_raw": "200g flour"},
+            {"raw": "2 eggs", "original_raw": "2 eggs"},
+        ],
+        "steps": [{"text": "Mix."}],
+        "unit_system": "original",
+    }
+
+    response = client.post(
+        "/api/scale",
+        json={"recipe": recipe_data, "target_servings": 2},
+    )
+    assert response.status_code == 200
+    recipe = response.json()["recipe"]
+    assert recipe["servings"] == "2 servings"
+    assert recipe["base_servings"] == 4
+    assert [i["raw"] for i in recipe["ingredients"]] == ["100g flour", "1 eggs"]
+
+    # Posting the result back and scaling to the original size restores it.
+    back = client.post("/api/scale", json={"recipe": recipe, "target_servings": 4})
+    assert back.status_code == 200
+    restored = back.json()["recipe"]
+    assert restored["servings"] == "4 servings"
+    assert [i["raw"] for i in restored["ingredients"]] == ["200g flour", "2 eggs"]
+
+
+def test_scale_endpoint_rejects_missing_servings() -> None:
+    recipe_data = {
+        "title": "Cake",
+        "servings": None,
+        "ingredients": [{"raw": "1 egg"}],
+        "unit_system": "original",
+    }
+    response = client.post(
+        "/api/scale",
+        json={"recipe": recipe_data, "target_servings": 2},
+    )
+    assert response.status_code == 400
