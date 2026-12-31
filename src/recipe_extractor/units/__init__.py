@@ -14,6 +14,12 @@ from recipe_extractor.units.parse import (
     parse_fraction_or_float,
     parse_ingredient_line,
 )
+from recipe_extractor.units.scale import (
+    format_scaled_servings,
+    parse_servings_number,
+    scale_line,
+    scale_recipe,
+)
 
 __all__ = [
     "ParsedIngredientResult",
@@ -22,7 +28,11 @@ __all__ = [
     "convert_ingredient",
     "convert_recipe",
     "convert_text_units",
+    "format_scaled_servings",
     "normalize_fractions",
     "parse_fraction_or_float",
     "parse_ingredient_line",
+    "parse_servings_number",
+    "scale_line",
+    "scale_recipe",
 ]

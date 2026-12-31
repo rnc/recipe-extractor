@@ -15,6 +15,7 @@ from recipe_extractor.units.parse import (
     parse_fraction_or_float,
     parse_ingredient_line,
 )
+from recipe_extractor.units.rounding import format_spoons
 
 logger = logging.getLogger(__name__)
 
@@ -387,13 +388,13 @@ def convert_ingredient(
     # Handle Tablespoons / Teaspoons
     elif unit in ("tbsp", "tablespoon", "tablespoons", "tbs", "tbl"):
         converted_qty_str = (
-            f"{round(q_val, 2):g}" if q_val is not None else str(parsed.quantity or "")
+            format_spoons(q_val) if q_val is not None else str(parsed.quantity or "")
         )
         unit = "tbsp"
 
     elif unit in ("tsp", "teaspoon", "teaspoons"):
         converted_qty_str = (
-            f"{round(q_val, 2):g}" if q_val is not None else str(parsed.quantity or "")
+            format_spoons(q_val) if q_val is not None else str(parsed.quantity or "")
         )
         unit = "tsp"
 

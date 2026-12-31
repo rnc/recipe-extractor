@@ -68,10 +68,17 @@
 
   // Metadata Inputs
   const titleInput = document.getElementById("recipe-title");
+  const recipeSourceBox = document.getElementById("recipe-source");
+  const recipeSourceLink = document.getElementById("recipe-source-link");
   const servingsInput = document.getElementById("recipe-servings");
   const prepTimeInput = document.getElementById("recipe-prep-time");
   const cookTimeInput = document.getElementById("recipe-cook-time");
   const totalTimeInput = document.getElementById("recipe-total-time");
+
+  // Scaling controls
+  const scaleServingsInput = document.getElementById("scale-servings");
+  const scaleBtn = document.getElementById("scale-btn");
+  const scaleBaseNote = document.getElementById("scale-base-note");
 
   // Dynamic Lists
   const ingredientsList = document.getElementById("ingredients-list");
@@ -100,7 +107,8 @@
   const prevStepsList = document.getElementById("prev-steps-list");
   const prevNotesSection = document.getElementById("prev-notes-section");
   const prevNotesList = document.getElementById("prev-notes-list");
-  const prevSourceUrl = document.getElementById("prev-source-url");
+  const prevSource = document.getElementById("prev-source");
+  const prevSourceLink = document.getElementById("prev-source-link");
 
   // Utilities
   function showAlert(message, type = "error") {
@@ -116,6 +124,32 @@
 
   function cloneRecipe(rec) {
     return JSON.parse(JSON.stringify(rec));
+  }
+
+  // Show the source URL as text, and as a link only for http(s) URLs so a
+  // stored "javascript:" value can never become clickable.
+  function setSourceLink(link, url) {
+    link.textContent = url || "";
+    let isWebUrl = false;
+    try {
+      const protocol = new URL(url).protocol;
+      isWebUrl = protocol === "http:" || protocol === "https:";
+    } catch (err) {
+      isWebUrl = false;
+    }
+    if (isWebUrl) {
+      link.href = url;
+    } else {
+      link.removeAttribute("href");
+    }
+  }
+
+  function updateScaleNote() {
+    if (!scaleBaseNote) return;
+    const base = currentRecipe && currentRecipe.base_servings;
+    scaleBaseNote.textContent = base
+      ? `Original: ${base} serving${base === 1 ? "" : "s"}`
+      : "";
   }
 
   function autoResizeTextarea(el) {
@@ -229,6 +263,10 @@
     prepTimeInput.value = currentRecipe.prep_time_minutes ?? "";
     cookTimeInput.value = currentRecipe.cook_time_minutes ?? "";
     totalTimeInput.value = currentRecipe.total_time_minutes ?? "";
+    updateScaleNote();
+
+    setSourceLink(recipeSourceLink, currentRecipe.source_url);
+    recipeSourceBox.hidden = !currentRecipe.source_url;
 
     renderImages();
     renderIngredients();
@@ -344,6 +382,43 @@
     }
   }
 
+  async function scaleRecipeToServings() {
+    if (!currentRecipe) return;
+    updateRecipeFromEditor();
+    hideAlert();
+
+    const target = Number.parseFloat(scaleServingsInput.value);
+    if (!Number.isFinite(target) || target <= 0) {
+      showAlert("Enter a number of people/servings greater than 0.", "error");
+      scaleServingsInput.focus();
+      return;
+    }
+
+    // The server keeps the original quantities in the recipe (base_servings and
+    // each ingredient's base_raw), so scaling back restores them exactly.
+    try {
+      const resp = await fetch("/api/scale", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recipe: currentRecipe, target_servings: target }),
+      });
+      // An unexpected server error has no JSON body.
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        throw new Error(
+          typeof data.detail === "string" ? data.detail : "Failed to rescale recipe."
+        );
+      }
+      currentRecipe = data.recipe;
+      updateUnitToggleButtons();
+      renderEditor();
+      renderPreview();
+      markDirty();
+    } catch (err) {
+      showAlert(err.message || "Failed to rescale recipe.", "error");
+    }
+  }
+
   function renderIngredients() {
     ingredientsList.textContent = "";
     currentRecipe.ingredients.forEach((ing, index) => {
@@ -385,6 +460,8 @@
         } else {
           ing.raw = e.target.value;
           ing.original_raw = e.target.value;
+          // An edited ingredient becomes the new baseline for the next rescale.
+          currentRecipe.base_servings = null;
         }
         autoResizeTextarea(rawTextarea);
       });
@@ -663,11 +740,8 @@
     }
 
     // Source URL attribution
-    if (currentRecipe.source_url) {
-      prevSourceUrl.textContent = `Source: ${currentRecipe.source_url}`;
-    } else {
-      prevSourceUrl.textContent = "";
-    }
+    setSourceLink(prevSourceLink, currentRecipe.source_url);
+    prevSource.hidden = !currentRecipe.source_url;
   }
 
   // ---- Recipe library and auto-save (PLAN.md section 10.2) ---------------
@@ -797,6 +871,8 @@
     nextState = "editing";
     nextKeepPrevious = false;
     clearTimeout(saveTimer);
+
+    if (scaleServingsInput) scaleServingsInput.value = "";
 
     workspace.style.display = "block";
     updateUnitToggleButtons();
@@ -1057,6 +1133,18 @@
     }
   });
 
+  if (scaleBtn) {
+    scaleBtn.addEventListener("click", scaleRecipeToServings);
+  }
+  if (scaleServingsInput) {
+    scaleServingsInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        scaleRecipeToServings();
+      }
+    });
+  }
+
   addIngredientBtn.addEventListener("click", () => {
     updateRecipeFromEditor();
     currentRecipe.ingredients.push({ raw: "", group: null });
@@ -1120,6 +1208,7 @@
 
     currentRecipe = cloneRecipe(originalRecipe);
     deleteHistory.length = 0;
+    if (scaleServingsInput) scaleServingsInput.value = "";
     renderEditor();
     if (saved) {
       nextKeepPrevious = true;

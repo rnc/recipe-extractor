@@ -11,6 +11,8 @@ A self-contained web app to extract recipes from websites, edit them in a clean 
   - Reorder, add, and delete ingredients and method steps (with Up/Down buttons and undo support).
   - Support for ingredient section groupings (e.g. "For the sauce").
   - Add extra notes and cooking instructions.
+- **Scale servings:** Change the number of servings and the ingredient amounts scale to match, rounded the way you would measure them (`3-4 cloves` becomes `5-6`, `200 ml` becomes `270 ml`, never `266 2/3 ml`). Scaling back to the original servings restores the original text exactly.
+- **Source link:** The full original URL is shown in the editor and the preview, and is clickable for http(s) addresses.
 - **Saved recipe library:** Every recipe you extract is saved automatically, and so are your edits, in a single SQLite file. Re-open, delete, re-extract (with a summary of what changed) or restore the previous version from the "Saved recipes" panel. Extracting a URL you have already saved loads your saved copy and never overwrites it.
 - **Browser Print & PDF:** A dedicated `@media print` stylesheet formatted for A4 printing and native "Save as PDF", keeping source attribution and clean typography.
 - **Security:** Built-in SSRF protection blocking private network ranges, cloud metadata IPs, and unsafe file schemes.

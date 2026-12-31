@@ -106,6 +106,10 @@
           <!-- Metadata Card -->
           <div class="card editor-section">
             <h2 class="section-title">Recipe Details</h2>
+            <div id="recipe-source" class="meta-field recipe-source" hidden>
+              <span class="field-label">Source</span>
+              <a id="recipe-source-link" class="recipe-source-link" href="#" target="_blank" rel="noopener noreferrer"></a>
+            </div>
             <div class="meta-field">
               <label for="recipe-title">Recipe Title</label>
               <input type="text" id="recipe-title" placeholder="Title" />
@@ -127,6 +131,20 @@
                 <label for="recipe-total-time">Total Time (mins)</label>
                 <input type="number" id="recipe-total-time" min="0" placeholder="45" />
               </div>
+            </div>
+            <div class="scale-row">
+              <label for="scale-servings">Rescale for</label>
+              <input
+                type="number"
+                id="scale-servings"
+                min="0.25"
+                step="0.25"
+                placeholder="e.g. 2"
+                inputmode="decimal"
+              />
+              <span class="scale-suffix">people / servings</span>
+              <button id="scale-btn" class="btn-secondary btn-small" type="button">Rescale</button>
+              <span id="scale-base-note" class="scale-note"></span>
             </div>
           </div>
 
@@ -210,7 +228,10 @@
             </div>
 
             <footer class="preview-footer">
-              <span id="prev-source-url"></span>
+              <span id="prev-source" hidden>
+                Source:
+                <a id="prev-source-link" class="recipe-source-link" target="_blank" rel="noopener noreferrer"></a>
+              </span>
             </footer>
           </article>
         </div>

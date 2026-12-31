@@ -181,3 +181,15 @@ def test_convert_recipe_end_to_end() -> None:
     assert "180°C" in uk_recipe.steps[0].text
     assert "23x13cm" in uk_recipe.steps[1].text
     assert "frying pan" in uk_recipe.steps[2].text
+
+
+def test_convert_spoons_use_measurable_fractions() -> None:
+    cases = {
+        "1 1/3 tbsp honey": "1 1/3 tbsp honey",
+        "1/2 tsp salt": "1/2 tsp salt",
+        "0.38 tsp pepper": "1/3 tsp pepper",
+        "2 tsp baking soda": "2 tsp baking soda",
+    }
+    for raw, expected in cases.items():
+        converted = convert_ingredient(Ingredient(raw=raw), "metric")
+        assert converted.converted == expected

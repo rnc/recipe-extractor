@@ -22,8 +22,10 @@ from recipe_extractor.models import (
     LibrarySaveRequest,
     Recipe,
     ReExtractResponse,
+    ScaleRequest,
+    ScaleResponse,
 )
-from recipe_extractor.units import convert_recipe
+from recipe_extractor.units import convert_recipe, scale_recipe
 
 logger = logging.getLogger(__name__)
 
@@ -179,13 +181,23 @@ def convert(request: ConvertRequest) -> ConvertResponse:
     """Convert recipe units (weights, volumes, temperatures, dimensions, vocabulary)."""
     try:
         converted_recipe = convert_recipe(request.recipe, request.unit_system)
-        return ConvertResponse(recipe=converted_recipe)
     except Exception as e:
+        # Log the cause, but do not echo internals to the client.
         logger.warning("Unit conversion failed: %s", e)
         raise HTTPException(
-            status_code=400,
-            detail=f"Failed to convert recipe units: {e}",
+            status_code=500, detail="Failed to convert recipe units."
         ) from e
+    return ConvertResponse(recipe=converted_recipe)
+
+
+@router.post("/scale", response_model=ScaleResponse)
+def scale(request: ScaleRequest) -> ScaleResponse:
+    """Scale ingredient quantities and servings to a target number of servings."""
+    try:
+        scaled = scale_recipe(request.recipe, request.target_servings)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    return ScaleResponse(recipe=scaled)
 
 
 # ---------------------------------------------------------------- library
